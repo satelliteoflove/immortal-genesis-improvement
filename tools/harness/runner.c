@@ -35,6 +35,12 @@
  *                         back to it; answers "ok" or "no"
  *        save FILE / load FILE   the same, to and from a file
  *        shot FILE        write the picture as a PNG; answers "ok"
+ *        record VIDEO AUDIO   from now on, every frame a step runs goes to VIDEO
+ *                         as raw 24-bit RGB at the size the picture had when
+ *                         recording began, and its sound to AUDIO as 16-bit
+ *                         stereo; answers with that size and the sample rate,
+ *                         "320 224 48000"
+ *        record off       stop recording; answers "ok"
  *        prof FILE        with a core that counts executions of each 68000
  *                         instruction, write the counts so far as -P does;
  *                         answers "no" with any other core
@@ -182,6 +188,21 @@ static size_t audio_batch(const int16_t *d, size_t n)
     return n;
 }
 static void poll(void) {}
+
+/* The interactive "record" command's picture: always rec_w by rec_h, the
+ * frame cropped or padded with black at the right and bottom if its size changes. */
+static FILE *rec_video;
+static unsigned rec_w, rec_h;
+static void record_frame(void)
+{
+    static uint8_t *row;
+    row = realloc(row, rec_w * 3);
+    for (unsigned y = 0; y < rec_h; y++) {
+        memset(row, 0, rec_w * 3);
+        if (y < fh) memcpy(row, frame + y * fw * 3, (rec_w < fw ? rec_w : fw) * 3);
+        fwrite(row, 3, rec_w, rec_video);
+    }
+}
 static int16_t state(unsigned port, unsigned dev, unsigned idx, unsigned id)
 {
     (void)idx;
@@ -491,10 +512,24 @@ int main(int argc, char **argv)
             line[strcspn(line, "\n")] = 0;
             if (sscanf(line, "step %d %3999s", &n, arg) == 2) {
                 pads[0] = strcmp(arg, "-") ? parse_buttons(arg) : 0;
-                while (n-- > 0) core.run();
+                while (n-- > 0) {
+                    core.run();
+                    if (rec_video && frame) record_frame();
+                }
                 write_ram(proto);
             } else if (!strcmp(line, "ram")) {
                 write_ram(proto);
+            } else if (!strcmp(line, "record off")) {
+                if (rec_video) fclose(rec_video);
+                if (audio_out) fclose(audio_out);
+                rec_video = audio_out = NULL;
+                fputs("ok\n", proto);
+            } else if (sscanf(line, "record %1999s %1999s", arg, arg + 2000) == 2) {
+                rec_video = fopen(arg, "wb");
+                audio_out = fopen(arg + 2000, "wb");
+                rec_w = fw; rec_h = fh;
+                if (rec_video && audio_out) fprintf(proto, "%u %u %.0f\n", rec_w, rec_h, av.timing.sample_rate);
+                else fputs("no\n", proto);
             } else if (!strcmp(line, "fps")) {
                 fprintf(proto, "%.3f\n", av.timing.fps);
             } else if (sscanf(line, "poke %x %x", &a, &v) == 2) {

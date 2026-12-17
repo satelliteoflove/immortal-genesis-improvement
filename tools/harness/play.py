@@ -107,6 +107,20 @@ class Game:
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         self._answer(f'shot {os.path.abspath(path)}')
 
+    def record(self, video, audio):
+        """Write every frame from here on to video (raw RGB) and its sound to audio (16-bit
+        stereo). Returns the picture's width and height and the sample rate."""
+        for path in (video, audio):
+            os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        self._send(f'record {os.path.abspath(video)} {os.path.abspath(audio)}')
+        answer = self.runner.stdout.readline().split()
+        if len(answer) != 3:
+            raise RuntimeError(f'record: {answer!r}')
+        return tuple(int(n) for n in answer)
+
+    def stop_recording(self):
+        self._answer('record off')
+
     def close(self):
         if self.runner.poll() is None:
             self._send('quit')
