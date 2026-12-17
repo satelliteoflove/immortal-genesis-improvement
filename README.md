@@ -5,7 +5,10 @@ its bugs, and smooth out its performance where that can be done, while leaving i
 game. It started as an idea for a 32X port, but the problems people raised with the game
 aren't ones the 32X would fix, so this is a straight patch for the Genesis.
 
-So far the patch:
+The patch itself is on the Releases page: the latest is version 1.1, with a readme that
+explains what it changes and how to apply it.
+
+The patch:
 
 - draws objects, sprites and the scrolling background much faster, while keeping the
   game's own pace, fights included;
@@ -14,7 +17,9 @@ So far the patch:
 - holds "Prepare to continue..." for 3 seconds after a death, unless a button is pressed;
 - types messages faster while a button is held, without skipping their pauses;
 - fixes the wall torch's flame, stray pixels behind scenery, the level's song starting
-  over, and a soft-lock after a death in level 5's last room.
+  over, and a soft-lock after a death in level 5's last room;
+- rolls credits for the original US team after the closing story, with portraits of the
+  game's characters between the pages, as the Japanese release (Wizard of the Immortal) did.
 
 `TODO.md` has what we're looking into, `docs/release-checklist.md` what's left before a
 release, and `docs/progress/index.html` is the running record. Its pictures and clips are
@@ -41,11 +46,11 @@ Put your own copy in `rom/` and check it:
 
 ## Making the patch file
 
-    tools/make_patch.py           # writes build/Immortal-Genesis-Improvement-v1.0.bps
+    tools/make_patch.py           # writes build/Immortal-Genesis-Improvement-v1.1.bps
 
 A BPS file checks that it's being applied to the right ROM. It's applied to the original as
 it's made, and has to give back the patched ROM exactly. It isn't tracked here; it will go out
-attached to a release. The patch changes about 11 KB of the ROM. None of that is the game's graphics.
+attached to a release. The patch changes about 8 KB of the ROM. None of that is the game's graphics.
 What it holds of the game is a few small tables worked out from the game's own, and a few
 hundred bytes of its code and data that the new routines carry with them.
 

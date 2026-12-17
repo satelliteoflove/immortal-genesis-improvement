@@ -87,6 +87,10 @@ the optimized game really runs.
 - [x] Release the patch. v1.0 went up on RHDN and as a GitHub release on 2026-11-27, as
       `Immortal-Genesis-Improvement-v1.0.bps` with `docs/release/readme.txt`. The RHDN texts are
       in `docs/release/rhdn.md`.
+- [x] Version 1.1, with the credits: a GitHub release on 2026-12-17, as
+      `Immortal-Genesis-Improvement-v1.1.bps` with the readme.
+- [ ] Update the RHDN page to 1.1 (Chris, by hand). The new list item and the update's
+      description are in `docs/release/rhdn.md`.
 - [ ] Try the patched ROM on real hardware.
 - [ ] Controls said to feel less responsive than the NES version. Measure the delay from
       button to screen.
@@ -135,8 +139,10 @@ Suggested on the RHDN forum, 2026-12-17.
       Chris decided to take them without the Japanese staff and the EA slideshow, with the
       rest of the US team on the last three pages and all six portraits. See "The credits" in
       `docs/how-the-game-works.md`.
-- [ ] Chris to watch the credits through by hand, and to settle "ANREA SMITH" from the
-      Japanese title screen, taken here to be Andrea Smith.
+- [x] Chris to watch the credits through by hand, and to settle "ANREA SMITH" from the
+      Japanese title screen. He watched a recording of level 8 and the credits on 2026-12-17,
+      asked for the last words to stay up 5 seconds and then go on by themselves, and
+      settled it as Andrea Smith.
 - [-] The NES version's coffee pot and programmers' room on level 5. Chris decided it doesn't
       belong in this patch: it's new content with a reward that changes the game.
 - [ ] The Japanese title screen also cycles through more of the US team than the US title
