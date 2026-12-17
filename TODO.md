@@ -127,6 +127,21 @@ the optimized game really runs.
       and for the level's song back within one frame, at about twenty places, whenever nothing
       came of the alert. Those pairs of requests are now dropped. Not yet listened to.
 
+## From the other releases
+
+Suggested on the RHDN forum, 2026-12-17.
+
+- [x] The Japanese release's credits after the ending, with the cast's portraits between pages.
+      Chris decided to take them without the Japanese staff and the EA slideshow, with the
+      rest of the US team on the last three pages and all six portraits. See "The credits" in
+      `docs/how-the-game-works.md`.
+- [ ] Chris to watch the credits through by hand, and to settle "ANREA SMITH" from the
+      Japanese title screen, taken here to be Andrea Smith.
+- [-] The NES version's coffee pot and programmers' room on level 5. Chris decided it doesn't
+      belong in this patch: it's new content with a reward that changes the game.
+- [ ] The Japanese title screen also cycles through more of the US team than the US title
+      screen does. Not looked at further.
+
 ## Things to keep
 
 The danger is the game's character. The aim is for a death to feel earned, not to remove it.

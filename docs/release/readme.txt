@@ -74,6 +74,15 @@ Messages
   messages many times and just want them gone, holding a button is slower
   than it was in the original.
 
+Credits
+
+  After the closing story, the credits from the Japanese release (Wizard of
+  the Immortal) now roll, with portraits of the game's characters between the
+  pages. The US and European release had no credits at the end. The Japanese
+  pages for its own staff are replaced with the rest of the original US team,
+  as the Japanese title screen lists them. When the credits finish, press a
+  button to go on.
+
 Bug fixes
 
   - The wall torch on level 4 is drawn with the top of its flame.

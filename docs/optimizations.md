@@ -402,6 +402,9 @@ was cut to the 232 that the game's 29,671 tile numbers need. A tile number past 
 would now read beyond the table. The game has no such tile, and the original's own search
 made nothing sensible of one either. 10,576 bytes are used and 4 are left. If more is ever
 needed, the masking tables hold shapes 6 to 15, which the cell data never names: about 5 KB.
+On 2026-12-17 the tables were cut to shapes 0 to 5 to make room for the credits
+(`docs/how-the-game-works.md`, "The credits" and "Sprite masking"), which take 1,617 bytes
+of the right half's 2,560. 3,541 bytes are left, the left half's 2,560 among them.
 
 **The result.** Late ticks are in the table at the top: 1.7% overall. The 2 MB build measured
 1.5% on the same day, and the two differ by less than one run differs from the next.

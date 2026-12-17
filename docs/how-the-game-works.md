@@ -347,6 +347,63 @@ The harness's timing tools clear the fork's saved battery RAM before they run
 (`fork_timing.forget_saves`), so a save left by an earlier run can't put a new prompt in
 front of their scripted openings.
 
+## The credits
+
+The US game has no credits after its ending. The Japanese release, *Wizard of the Immortal*
+(Mega Drive, 1993, `rom-jp/`, which git ignores), has a sequence after the closing story,
+and the patch adds it. Chris decided on 2026-12-17 to take it without the Japanese
+release's hidden slideshow of other EA games, and without its staff pages.
+
+**In the Japanese release.** A routine at `00DB9E` there runs it. The window fades to black,
+song `$13` starts, and six pages of credits scroll up the play window. After each page a
+character's portrait fades in with the name under it for 150 frames: Goblin, Troll, Goblin
+King, Dunric, Ulindor and Anna. Then "Thank you. See you again..." stays up, and after
+three minutes untouched the slideshow begins. The pages are ordinary messages, 226 to 238 in
+its table, so they're typed by the game's own message routine. Each starts with eight new
+lines, which put the text below the box, and the scroll then lowers the y of all 80 entries
+in the sprite table in video memory (`DC00`) by one, every two frames, 376 times. A portrait
+is the one the game shows beside a speaker: set `$DB4(a4)` before a message and the message
+routine draws that portrait above it. Its last three pages credit only the Japanese staff
+("Development Staff", "Japanese Staff").
+
+**In the patch.** `credits()` in `tools/build_rom.py` builds the same sequence from the US
+game's own routines: the message routine (`00CD56`), the fades (`015022`, `01504C`, `015076`
+with the window colors at `0152F4`), the frame wait (`014E3A`) and the song call (`015CC6`).
+The portraits are the same graphics in both releases, byte for byte, and so is all the song
+data, so nothing of the game's is added to the patch. Song `$13` is in the US game but,
+as far as can be found, never played.
+
+- It runs where the last page of the closing story is shown (`007F0A`): the call there now
+  goes to a routine that shows that page as before, then rolls the credits. Afterward the
+  game goes on to "Game Over / Play again?" as it always did after a win.
+- Message 219 is one of the table's 31 unused slots. Its address now points at `F100`, which
+  the game reads as RAM (`FFF100`), since it adds a text address to 0 as a signed word. Each
+  page is copied there and shown as message 219. The message routine looks the number up as a
+  word, so `d1` has to be set whole: with only its low byte set, whatever was left above
+  picked some other message.
+- The routine sets `a4` and `a6` itself. The message routine draws portraits through the jump
+  table at `a6` (`$18000`), and a test that rolled the credits from the level-end code, where
+  `a6` is something else, wrecked the window's border.
+- The pages hold the original US team as the Japanese title screen lists them, which is
+  longer than the US title screen's list. The Japanese pages' misspellings are corrected
+  (Durrett, McGrath, Braat), and "ANREA SMITH" on its title screen is taken to be Andrea
+  Smith. `&` can't be written in a message, since it's the new-line command, so "Sound
+  Effects and Music". Lines are centered from the widths the letter routine (`013362`)
+  gives each letter, as the Japanese lines were by hand.
+- Two of the six pages are a line or two longer than any Japanese page, so the scroll
+  takes 16 lines per line of text plus 8, or 376, whichever is more. Pages of up to 25
+  lines were tried and draw fully.
+- "Thank you. See you again..." stays up until a fresh press of A, B, C or Start, in place of
+  the three-minute wait and the slideshow.
+
+**Space.** 376 bytes of code and 1,241 of text, in the room the masking tables kept for
+shapes 6 to 15 (`0FEC60`), which the cell data never names. See "Sprite masking" below.
+
+**Tested** with `tools/harness/route/level8.py`, which now follows the credits and presses A
+at their last words, and by pictures of the whole sequence after the route's ending. The
+Japanese release was rolled the same way in the harness, by setting `FF1070` to 7 and
+`FF106F` to 1 during level 1, which takes its other way into the credits (`01277A`).
+
 ## Drawing
 
 Only partly explored. The routine at `02E3E4` builds graphics for objects, 32 bytes per
@@ -481,6 +538,15 @@ data. A list word with its top bit set means the sprite isn't masked at all.
 
 The original shifts the right-hand cells' shape one bit too little, which miscolors stray pixels
 along mask edges. `docs/optimizations.md` has the details and the fix.
+
+**Shapes 6 to 15.** The routine has room for 16 shapes, and the five blocks of shapes the cells
+are made from (`013C80`) name only 0 to 5. In the original, 6 to 15 were the bytes after the
+six shapes, which are the old routine's code. The patch's tables kept those as they were until
+2026-12-17, when the credits took the right half's room for them. A sprite partly off the
+grid reads other variables as its cells, and those can name 6 to 15: the original masks such
+a tile with its code bytes, and the patch now with the credits' bytes or with `FF`. Either way
+it's garbage, at the edge of the play window. The masking check still runs the routine with
+the original's full tables, so it proves the routine itself is the same.
 
 ## The object graphics patch
 
