@@ -183,6 +183,54 @@ MASK = 0x1428C                  # hides the parts of sprites that are behind sce
 MASK_END = 0x14508              # the first byte after its rts
 MASK_SHAPES = 0x141CC           # 16 shapes of 32 bytes; only the first 6 are data
 MASK_TABLES = 0xFD660           # the shapes shifted ahead of time: left parts, right parts at +$1000
+MASK_RIGHT = 0x1000             #   (a shape's 8 shifts take 256 bytes in each)
+MASK_REAL_SHAPES = 6            # the shapes the cell data names; the routine indexes room for 16
+MASK_SPARE = MASK_TABLES + 0x100 * MASK_REAL_SHAPES + MASK_RIGHT    # the right half's room for shapes 6
+MASK_SPARE_END = MASK_TABLES + 2 * MASK_RIGHT                       #   to 15, which the credits use
+CREDITS = MASK_SPARE            # the credits' code
+CREDITS_DATA = CREDITS + 0x180  #   and their text
+CREDITS_HOOK = 0x7F0A           # the last closing message's call (jsr SAY(pc)), and the clr.b d1 after it
+CREDITS_SLOT = 219              # an unused message number, pointed at CREDITS_TEXT
+MESSAGE_LOW = 0x1684            # the low bytes of the messages' addresses, by number
+MESSAGE_HIGH = 0x177E           #   and the high bytes
+CREDITS_NEXT = 0xF080           # (RAM, long) the credits' next text
+CREDITS_LEFT = 0xF084           # (RAM, word) pages to come after this one
+CREDITS_STEPS = 0xF086          # (RAM, word) this page's scroll, in lines, less one
+CREDITS_TEXT = 0xF100           # (RAM) the text being shown: the game reads text at $8000 up from RAM
+PORTRAIT = 0xDB4                # (a4): set, the next message shows this portrait above it
+OTHER_SONG = 0x15CC6            # plays song d0 for the time being
+CREDITS_SONG = 0x13             # the song the Japanese release plays under its credits
+FADE_OUT = 0x15022              # fades palette line 1 to black from the colors at a0
+FADE_IN = 0x1504C               #   and up from black to them
+BRIGHTNESS = 0x15076            # sets palette line 1 to the colors at a0 times d0 / 256
+WINDOW_PALETTE = 0x152F4        # the play window's colors, for those
+SPRITE_TABLE = 0xDC00           # in video memory
+SPRITE_COUNT = 80
+CREDITS_SCROLL = 376            # the Japanese release's scroll for every page
+CREDITS_MIDDLE = 126            # where the Japanese lines' middles fall, in pixels from the text's start
+CREDITS_WIDEST = 240             # the Japanese "Thank you" line, the widest, is 227
+CREDITS_MOST_LINES = 30
+# Each page: its groups (a heading, | between its lines, and the names under it), then the
+# portrait (as PORTRAIT numbers them) and name shown after it.
+CREDITS_PAGES = [
+    ([('Original Game Design:', ['Will Harvey', 'Brett G. Durrett']),
+      ('Original Art:', ['Ian Gooding', 'Michael Marcantel'])], 5, 'Goblin'),
+    ([('Genesis Programming:', ['Kevin McGrath']),
+      ('Genesis Art:', ['Connie Braat', 'Tom Collie', 'Gary Martin'])], 2, 'Troll'),
+    ([('Sound Effects and Music:', ['Rob Hubbard', 'Michael Bartlow']),
+      ('Executive Producer:', ['Don Traeger']),
+      ('Producer:', ['Jim Rushing'])], 1, 'Goblin King'),
+    ([('Associate Producer:', ['Jon Horsley']),
+      ('Assistant Producer:', ['Gerald McLane']),
+      ('Quality Assurance:', ['Michael Prince'])], 3, 'Dunric'),
+    ([('Product Management:', ['David Bamberger', 'Rob Sears']),
+      ('Art Directors:', ['Nancy Fong', 'Nancy Waisanen']),
+      ('Package Art:', ['Gerald Chin'])], 6, 'Ulindor'),
+    ([('Documentation Layout:', ['Jennie Maruyama']),
+      ('Original Documentation:', ['David Luoto']),
+      ("Shameless Plagiarism|of Luoto's Stuff:", ['Andrea Smith', 'Eric Lindstrom'])], 4, 'Anna'),
+]
+CREDITS_LAST = 'Thank you. See you again...'
 MASK_PASSES = 400               # for --check: passes of random sprites and scenery
 MASK_RECORDS = 0x100000         # and where a test ROM keeps them
 MASK_EXTRA = 0x180000
@@ -1166,25 +1214,220 @@ def death_pause():
     return c.finish()
 
 
-def mask_tables(rom, as_game=False):
+def letter_width(ch):
+    """How far the game's letter routine (PRINT) moves the cursor for a letter, in pixels."""
+    if ch == ' ':
+        return 8
+    if ch in 'MW':
+        return 24
+    if ch == 'T':
+        return 14
+    if 'A' <= ch <= 'Z' or ch in 'mw':
+        return 16
+    return {'i': 5, 'j': 6, 't': 6, 'l': 4, "'": 4}.get(ch, 8)
+
+
+def credit_line(text):
+    """A line of the credits, with spaces in front to center it as the Japanese release does.
+
+    The Japanese lines are centered by hand, and their middles all fall within a few pixels
+    of CREDITS_MIDDLE from where the box's text starts. ' is written as +, the game's
+    apostrophe in message text.
+    """
+    width = sum(letter_width(ch) for ch in text)
+    assert width <= CREDITS_WIDEST, text
+    return ' ' * max(0, round((CREDITS_MIDDLE - width / 2) / 8)) + text.replace("'", '+')
+
+
+def credit_page(groups):
+    """A section's text: each heading, then its names, laid out as the Japanese pages are.
+
+    Eight new lines first start the text below the box, and the scroll brings it up. Returns
+    the text, ended by = as a message is, and how many single-pixel steps the scroll takes to
+    clear the last line off the top.
+    """
+    text = '&' * 8
+    for i, (heading, names) in enumerate(groups):
+        if i:
+            text += '&&&'
+        text += '&'.join(credit_line(part) for part in heading.split('|'))
+        for name in names:
+            text += '&&' + credit_line(name)
+    text += '&='
+    lines = text.count('&')
+    assert lines <= CREDITS_MOST_LINES, (lines, groups)
+    return text, max(CREDITS_SCROLL, lines * 16 + 8)
+
+
+def credits():
+    """The Japanese release's credits, rolled after the closing story.
+
+    Wizard of the Immortal (Mega Drive, 1993) follows the ending with six pages of credits
+    that scroll up the play window, each followed by a character's portrait and name. This
+    is the same sequence, with the same timing and the same song, built from the US game's
+    own routines and portraits. The Japanese release's last three pages are for its own
+    staff, so they're replaced here by the rest of the original US team, as listed on the
+    Japanese release's own title screen, and some of its misspellings are put right.
+
+    Each page is copied to CREDITS_TEXT, in RAM, and shown as message CREDITS_SLOT, a slot
+    the game doesn't use, pointed at that RAM. Setting PORTRAIT before showing a message
+    makes the game's message routine put that portrait above it, as in conversations.
+
+    Returns the code, the hook's address in it, and where the message slot should point.
+    """
+    data = bytearray()
+    for groups, portrait, name in CREDITS_PAGES:
+        page, steps = credit_page(groups)
+        data += (steps - 1).to_bytes(2, 'big') + page.encode('ascii') + b'\0'
+        data += bytes([portrait]) + credit_line(name).encode('ascii') + b'=\0' + b'=\0'
+    data += b'\0\0' + ('&&&' + credit_line(CREDITS_LAST) + '=').encode('ascii') + b'\0'
+
+    c = Code(CREDITS)
+    w, s, l = c.words, c.short, c.long
+
+    def jsr(at): w(0x4EB9, at >> 16, at & 0xFFFF)
+    def jmp(at): w(0x4EF9, at >> 16, at & 0xFFFF)
+
+    # In place of the last closing message's call, and the clr.b d1 after it.
+    hook = c.origin + len(c.data)
+    jsr(SAY)                                        # the closing message, as before
+    l(0x6100, 'credits')                            # bsr     credits
+    w(0x4201, 0x4E75)                               # clr.b d1 / rts
+
+    c.label('credits')
+    w(0x48E7, 0xFFFE)                               # movem.l d0-d7/a0-a6,-(sp)
+    w(0x287C, 0xFFFF, 0x0300)                       # movea.l #$FFFF0300,a4    the game's variables
+    w(0x4DF9, 0x0001, 0x8000)                       # lea     $18000,a6         and its jump table,
+                                                    #   which the message routine goes through
+    w(0x7802); l(0x6100, 'fade slowly')             # moveq #2,d4: the window goes dark
+    w(0x7031); l(0x6100, 'wait')                    # moveq #49,d0: 50 frames
+    w(0x7000 | CREDITS_SONG); jsr(OTHER_SONG)       # moveq #song,d0
+    w(0x41F9, CREDITS_DATA >> 16, CREDITS_DATA & 0xFFFF)
+    w(0x21C8, CREDITS_NEXT)                         # move.l  a0,CREDITS_NEXT.w
+    w(0x31FC, len(CREDITS_PAGES) - 1, CREDITS_LEFT) # move.w  #pages-1,CREDITS_LEFT.w
+    l(0x6100, 'page')                               # the first page, typed out of sight
+    l(0x6100, 'fade in')
+    c.label('section')
+    l(0x6100, 'scroll')
+    w(0x2078, CREDITS_NEXT)                         # movea.l CREDITS_NEXT.w,a0
+    w(0x1958, PORTRAIT)                             # move.b  (a0)+,PORTRAIT(a4)
+    w(0x21C8, CREDITS_NEXT)
+    w(0x41F9, WINDOW_PALETTE >> 16, WINDOW_PALETTE & 0xFFFF); jsr(FADE_OUT)
+    l(0x6100, 'say')                                # the portrait and its name
+    l(0x6100, 'fade in')
+    w(0x303C, 149); l(0x6100, 'wait')               # 150 frames
+    w(0x7803); l(0x6100, 'fade slowly')
+    l(0x6100, 'say')                                # =, which empties the box
+    l(0x6100, 'fade in')
+    l(0x6100, 'page')                               # the next page, or the last words
+    w(0x5378, CREDITS_LEFT)                         # subq.w  #1,CREDITS_LEFT.w
+    l(0x6A00, 'section')                            # bpl.w   section
+
+    # The last words stay up until a fresh press of A, B, C or Start.
+    w(0x1238, PAD)                                  # move.b  PAD.w,d1     buttons down now
+    c.label('unpressed')
+    jsr(FRAME_WAIT)
+    w(0x1038, PAD, 0x0200, 0x00F0)                  # move.b PAD.w,d0 / andi.b #$F0,d0
+    w(0x4601, 0xC200)                               # not.b d1 / and.b d0,d1: pressed since
+    s(0x6600, 'pressed')
+    w(0x1200)                                       # move.b  d0,d1
+    s(0x6000, 'unpressed')
+    c.label('pressed')                              # and let go, so it isn't taken for
+    jsr(FRAME_WAIT)                                 #   anything that follows
+    w(0x1038, PAD, 0x0200, 0x00F0)
+    s(0x6600, 'pressed')
+    w(0x4CDF, 0x7FFF, 0x4E75)                       # movem.l (sp)+,d0-d7/a0-a6 / rts
+
+    c.label('page')                                 # the scroll's length, then show the text
+    w(0x2078, CREDITS_NEXT)
+    w(0x1018, 0xE148, 0x1018)                       # move.b (a0)+,d0 / lsl.w #8,d0 / move.b (a0)+,d0
+    w(0x31C0, CREDITS_STEPS)                        # move.w  d0,CREDITS_STEPS.w
+    w(0x21C8, CREDITS_NEXT)
+    c.label('say')                                  # show the next text as message CREDITS_SLOT
+    w(0x2078, CREDITS_NEXT)
+    w(0x43F8, CREDITS_TEXT)                         # lea     CREDITS_TEXT.w,a1
+    c.label('copy')
+    w(0x12D8)                                       # move.b  (a0)+,(a1)+
+    s(0x6600, 'copy')
+    w(0x21C8, CREDITS_NEXT)
+    w(0x323C, CREDITS_SLOT)                         # move.w  #slot,d1: the game looks the number up as a word
+    jmp(SAY)
+
+    c.label('fade in')
+    w(0x41F9, WINDOW_PALETTE >> 16, WINDOW_PALETTE & 0xFFFF)
+    jmp(FADE_IN)
+
+    c.label('fade slowly')                          # to black, d4 a frame out of 256
+    w(0x41F9, WINDOW_PALETTE >> 16, WINDOW_PALETTE & 0xFFFF)
+    w(0x303C, 0x0100)                               # move.w  #$100,d0
+    c.label('dimmer')
+    jsr(FRAME_WAIT)
+    jsr(BRIGHTNESS)
+    w(0x9044)                                       # sub.w   d4,d0
+    s(0x6A00, 'dimmer')
+    w(0x7000)
+    jmp(BRIGHTNESS)
+
+    c.label('wait')                                 # d0 + 1 frames
+    jsr(FRAME_WAIT)
+    l(0x51C8, 'wait')
+    w(0x4E75)
+
+    # Move every sprite up a line, then wait two frames; CREDITS_STEPS + 1 times. The sprite
+    # table is read and written straight in video memory, as the Japanese release does.
+    c.label('scroll')
+    w(0x3A38, CREDITS_STEPS)                        # move.w  CREDITS_STEPS.w,d5
+    c.label('line')
+    read = (SPRITE_TABLE & 0x3FFF) << 16 | SPRITE_TABLE >> 14
+    w(0x243C, read >> 16, read & 0xFFFF)            # move.l  #read the table,d2
+    w(0x7600 | (SPRITE_COUNT - 1))                  # moveq   #79,d3
+    c.label('sprite')
+    w(0x40E7, 0x007C, 0x0700)                       # move.w sr,-(sp) / ori.w #$700,sr
+    w(0x23C2, 0x00C0, 0x0004)                       # move.l  d2,$C00004    its y
+    w(0x3239, 0x00C0, 0x0000)                       # move.w  $C00000,d1
+    w(0x5341)                                       # subq.w  #1,d1
+    w(0x2C02, 0x08C6, 0x001E)                       # move.l d2,d6 / bset #30,d6: to write it
+    w(0x23C6, 0x00C0, 0x0004)                       # move.l  d6,$C00004
+    w(0x33C1, 0x00C0, 0x0000)                       # move.w  d1,$C00000
+    w(0x46DF)                                       # move.w  (sp)+,sr
+    w(0x0682, 0x0008, 0x0000)                       # addi.l  #$80000,d2    the next sprite
+    l(0x51CB, 'sprite')                             # dbra    d3,sprite
+    jsr(FRAME_WAIT)
+    jsr(FRAME_WAIT)
+    l(0x51CD, 'line')                               # dbra    d5,line
+    w(0x4E75)
+
+    code = c.finish()
+    assert CREDITS + len(code) <= CREDITS_DATA
+    return code, bytes(data), hook
+
+
+def mask_tables(rom, as_game=False, shapes=None):
     """Every mask shape at every horizontal shift.
 
     The game shifts the right-hand cell's shape by 31 minus the offset, which leaves it one
     bit out of line and miscolors stray pixels along mask edges. 32 lines it up. as_game
     keeps the 31, for proving the routine against the original.
 
-    Shapes 6 to 15 are whatever bytes follow the six real ones, which is the old routine's
-    own code. They're kept as they were, in case a cell ever names one.
+    Only shapes 0 to 5 are made for the game. The cell data names no others (the five blocks
+    of shapes at CELL_DATA hold only 0 to 5), and in the original 6 to 15 were just the bytes
+    after the six real shapes, the old routine's own code. The room for them in the right
+    half (MASK_SPARE) holds the credits now. A sprite partly off the cell grid reads other
+    variables as its cells, and can come up with 6 to 15 there: the original masked it with
+    its code bytes, and the patch with whatever is in the room for them. shapes=16 makes
+    all of them as the original had them, for proving the routine against the original.
+
+    Returns the left parts and the right parts, which go MASK_RIGHT apart.
     """
     right_shift = 31 if as_game else 32
     left, right = bytearray(), bytearray()
-    for shape in range(16):
+    for shape in range(shapes or MASK_REAL_SHAPES):
         rows = [int.from_bytes(rom[MASK_SHAPES + shape * 32 + 4 * r:][:4], 'big') for r in range(8)]
         for shift in range(0, 32, 4):
             for row in rows:
                 left += ((row << shift) & 0xFFFFFFFF).to_bytes(4, 'big')
                 right += (row >> (right_shift - shift)).to_bytes(4, 'big')
-    return bytes(left + right)
+    return bytes(left), bytes(right)
 
 def sprite_mask(origin=MASK):
     """The masking routine, reading shifted shapes from MASK_TABLES. Same inputs and output."""
@@ -1361,7 +1604,9 @@ def check_mask(rom, patched):
     code = mask_test(pattern_at)
     results = []
     exact = test_rom(patched)                       # the new routine with the game's own shift
-    exact[MASK_TABLES:MASK_TABLES + 0x2000] = mask_tables(rom, as_game=True)
+    left, right = mask_tables(rom, as_game=True, shapes=16)     # the routine, given the original's tables
+    exact[MASK_TABLES:MASK_TABLES + len(left)] = left
+    exact[MASK_TABLES + MASK_RIGHT:MASK_TABLES + MASK_RIGHT + len(right)] = right
     for source in (test_rom(rom), exact):
         test = bytearray(source)
         for at, data in ((MASK_RECORDS, records), (MASK_EXTRA, extra), (MASK_TILES, tiles),
@@ -1675,8 +1920,9 @@ def main():
     add(CELL_DATA_COPY, rom[CELL_DATA:CELL_DATA + CELL_DATA_SIZE])
     code = cells()
     out[CELLS:CELLS + len(code)] = code
-    tables = mask_tables(rom)
-    add(MASK_TABLES, tables)
+    left, right = mask_tables(rom)
+    add(MASK_TABLES, left)
+    add(MASK_TABLES + MASK_RIGHT, right)
     code = sound_link(rom)
     add(SOUND_LINK_NEW, code)
     out[SOUND_LINK:SOUND_LINK + 6] = b'\x4e\xf9' + SOUND_LINK_NEW.to_bytes(4, 'big')   # jmp
@@ -1714,6 +1960,15 @@ def main():
     assert DEATH_PAUSE + len(code) <= DEATH_PAUSE_END and out[DEATH_PAUSE:DEATH_PAUSE_END] == rom[DEATH_PAUSE:DEATH_PAUSE_END]
     out[DEATH_PAUSE:DEATH_PAUSE + len(code)] = code
     add(RETRY_SPOT, retry_spot())
+    code, text, hook = credits()
+    add(CREDITS, code)
+    add(CREDITS_DATA, text)
+    assert CREDITS_DATA + len(text) <= MASK_SPARE_END
+    assert rom[CREDITS_HOOK:CREDITS_HOOK + 6] == bytes.fromhex('4EBA4E4A4201')     # jsr SAY(pc) / clr.b d1
+    out[CREDITS_HOOK:CREDITS_HOOK + 6] = b'\x4e\xb9' + hook.to_bytes(4, 'big')      # jsr
+    assert rom[MESSAGE_LOW + CREDITS_SLOT] == rom[MESSAGE_HIGH + CREDITS_SLOT] == 0
+    out[MESSAGE_LOW + CREDITS_SLOT] = CREDITS_TEXT & 0xFF
+    out[MESSAGE_HIGH + CREDITS_SLOT] = CREDITS_TEXT >> 8
     assert rom[RETRY_CALL:RETRY_CALL + 8] == bytes.fromhex('4EBA00424EAE919A')
     out[RETRY_CALL:RETRY_CALL + 8] = b'\x4e\xb9' + RETRY_SPOT.to_bytes(4, 'big') + b'\x4e\x71'      # jsr, nop
     assert rom[RETRY_MESSAGE:RETRY_MESSAGE + 8] == bytes.fromhex('123C009E4EBA4B5C')

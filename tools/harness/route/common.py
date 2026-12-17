@@ -1157,6 +1157,8 @@ def end_of_level(g, limit=3000):
 
 
 ENDING_TEXT = range(0x36D2, 0x3A34)     # the game's closing story: two tellings, five messages
+CREDITS_TEXT = 0xF100                   # the patch's credits: the page being shown, in RAM
+CREDITS_LAST = b'Thank you'             #   and the start of their last words
 
 
 def ending(g):
@@ -1165,25 +1167,35 @@ def ending(g):
     return text_address(g) in ENDING_TEXT
 
 
-def end_of_game(g, limit=6000):
+def end_of_game(g, limit=6000, credits_limit=15000):
     """Level 8's end_of_level(): wait for the closing story, let it play through, and return
-    None, since the game makes no certificate. Nothing is pressed.
+    None, since the game makes no certificate.
 
     The Genesis game has no screen that says the game was won. The story's pages turn by
     themselves, and after the last one the wizard's routine runs on into the code for a
     death on the last level, which raises the Game Over flag (FF1072): the original then
     shows "Game Over" and asks to play again, as after a death. So the flag going up after
     the story has been seen is where a won game ends, and this returns there, before that
-    box is drawn. The level-over flag at FF106F is never set on level 8."""
+    box is drawn. The level-over flag at FF106F is never set on level 8.
+
+    The patched game rolls the credits between the story and Game Over (credits() in
+    tools/build_rom.py). They run by themselves, and their last words stay up until a
+    button is pressed, so this presses A once a second while those are up. Nothing else is
+    pressed."""
     start = g.frame
-    seen = False
+    seen = rolling = False
     while not (seen and game_over(g)):
-        if g.frame - start > limit:
+        if g.frame - start > limit + (credits_limit if rolling else 0):
             raise RouteError(f'end_of_game: {"the story did not finish" if seen else "no closing story"} '
-                             f'after {limit} frames (frame {g.frame}, room {g.room})')
+                             f'after {g.frame - start} frames (frame {g.frame}, room {g.room}'
+                             f'{", in the credits" if rolling else ""})')
         if not seen and (dead(g) or game_over(g)):
             raise Died(f'end_of_game: the wizard died (frame {g.frame})')
         seen = seen or ending(g)
+        rolling = rolling or (seen and text_address(g) == CREDITS_TEXT)
+        if rolling and CREDITS_LAST in g.bytes(CREDITS_TEXT, 64) and (g.frame - start) % 60 == 0:
+            g.press('A')
+            continue
         g.step(1)
     return None
 

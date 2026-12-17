@@ -125,5 +125,13 @@
   "files": [
    "local/20261119_145018_new150.png"
   ]
+ },
+ {
+  "time": "2026-12-17 13:08",
+  "title": "Credits from the Japanese release",
+  "note": "After the closing story the credits from Wizard of the Immortal (Mega Drive, 1993) now roll: six pages scrolling up the window, each followed by a portrait (Goblin, Troll, Goblin King, Dunric, Ulindor, Anna), then 'Thank you. See you again...' until a button is pressed, then Game Over as before. The Japanese staff pages are replaced by the rest of the US team from the Japanese title screen. Pictures from the level 8 route's real ending on the patched build: the first page, the third, Ulindor, the last page, Anna, Game Over.",
+  "files": [
+   "local/20261217_130827_credits_progress.png"
+  ]
  }
 ]
