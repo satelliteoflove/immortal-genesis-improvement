@@ -393,14 +393,15 @@ as far as can be found, never played.
 - Two of the six pages are a line or two longer than any Japanese page, so the scroll
   takes 16 lines per line of text plus 8, or 376, whichever is more. Pages of up to 25
   lines were tried and draw fully.
-- "Thank you. See you again..." stays up until a fresh press of A, B, C or Start, in place of
-  the three-minute wait and the slideshow.
+- "Thank you. See you again..." stays up for five seconds, in place of the three-minute
+  wait and the slideshow, and then the game goes on once A, B, C and Start are let go, so a
+  button held through it isn't taken as an answer to "Play again?".
 
-**Space.** 376 bytes of code and 1,241 of text, in the room the masking tables kept for
+**Space.** 356 bytes of code and 1,241 of text, in the room the masking tables kept for
 shapes 6 to 15 (`0FEC60`), which the cell data never names. See "Sprite masking" below.
 
-**Tested** with `tools/harness/route/level8.py`, which now follows the credits and presses A
-at their last words, and by pictures of the whole sequence after the route's ending. The
+**Tested** with `tools/harness/route/level8.py`, which now follows the credits through to Game
+Over, and by pictures of the whole sequence after the route's ending. The
 Japanese release was rolled the same way in the harness, by setting `FF1070` to 7 and
 `FF106F` to 1 during level 1, which takes its other way into the credits (`01277A`).
 

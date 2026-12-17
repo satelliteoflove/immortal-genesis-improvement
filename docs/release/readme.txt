@@ -1,5 +1,5 @@
 The Immortal (Genesis) Improvement Patch
-Version 1.0
+Version 1.1
 by Christopher Childress (satelliteoflove)
 
 
@@ -80,8 +80,7 @@ Credits
   the Immortal) now roll, with portraits of the game's characters between the
   pages. The US and European release had no credits at the end. The Japanese
   pages for its own staff are replaced with the rest of the original US team,
-  as the Japanese title screen lists them. When the credits finish, press a
-  button to go on.
+  as the Japanese title screen lists them.
 
 Bug fixes
 
@@ -120,14 +119,14 @@ REQUIRED ROM
   the same ROM.
 
   After patching:
-  CRC32:   4E217FBF
-  SHA-1:   F80E77D5CAD820C9D9917D62FDDFC6C93D3D7D29
+  CRC32:   CC0B125A
+  SHA-1:   F63CE00106D1F0BA3C1066B0A42C86C55A50FAB5
 
 
 HOW TO APPLY
 ------------
 
-  The patch is a BPS file, Immortal-Genesis-Improvement-v1.0.bps. Apply it
+  The patch is a BPS file, Immortal-Genesis-Improvement-v1.1.bps. Apply it
   with Flips, or in a browser with Rom Patcher JS
   (https://www.marcrobledo.com/RomPatcher.js/). Both check that you've given
   them the right ROM.
@@ -170,3 +169,5 @@ VERSION HISTORY
 ---------------
 
   1.0 (2026-11-27)  First release.
+  1.1 (2026-12-17)  Extended credits sequence added, inspired by the Japanese
+                    release.

@@ -69,7 +69,7 @@ code reads.
 Since nothing jumps into these pieces, they can be overwritten without changing anything else.
 None is big enough for much: the death pause (58 bytes) went into the old tile sync's body for
 the same reason. The masking tables for shapes 6 to 15 were the one large reserve, about
-5 KB. Since 2026-12-17 the credits use part of it, and 3,541 bytes of the patch's space are
+5 KB. Since 2026-12-17 the credits use part of it, and 3,561 bytes of the patch's space are
 left (`docs/optimizations.md`, "Fitting in 1 MB").
 
 ## Reachable but never run

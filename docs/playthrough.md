@@ -535,8 +535,8 @@ Put how to use it, not how you found it. If it's a helper, say its name in `comm
   `ending(g)` is true while the story is in the box, and `end_of_game(g)` is level 8's
   `end_of_level()`: it waits for the story, lets it play, and returns None when the flag
   goes up. Since 2026-12-17 the patched ROM rolls the credits between the story and Game
-  Over, about 8,000 frames, and holds their last words until a button is pressed;
-  `end_of_game(g)` presses A while those are up. Which of the story's two tellings comes depends on bit 1 of `FF1071`, which the
+  Over, about 8,000 frames, all of which run by themselves, the last words for five
+  seconds. Which of the story's two tellings comes depends on bit 1 of `FF1071`, which the
   certificate carries.
 - 2026-11-19, level 8, **the ladder hole again, and a pit**. Room 0's hole is like level 3's
   and 7's: DOWN onto it from x 104 to 110 is the ladder, from x 102 leftward it's a fatal
