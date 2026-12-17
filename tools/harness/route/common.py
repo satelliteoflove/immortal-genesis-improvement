@@ -1158,7 +1158,6 @@ def end_of_level(g, limit=3000):
 
 ENDING_TEXT = range(0x36D2, 0x3A34)     # the game's closing story: two tellings, five messages
 CREDITS_TEXT = 0xF100                   # the patch's credits: the page being shown, in RAM
-CREDITS_LAST = b'Thank you'             #   and the start of their last words
 
 
 def ending(g):
@@ -1179,9 +1178,7 @@ def end_of_game(g, limit=6000, credits_limit=15000):
     box is drawn. The level-over flag at FF106F is never set on level 8.
 
     The patched game rolls the credits between the story and Game Over (credits() in
-    tools/build_rom.py). They run by themselves, and their last words stay up until a
-    button is pressed, so this presses A once a second while those are up. Nothing else is
-    pressed."""
+    tools/build_rom.py). They run by themselves, last words and all, so nothing is pressed."""
     start = g.frame
     seen = rolling = False
     while not (seen and game_over(g)):
@@ -1193,9 +1190,6 @@ def end_of_game(g, limit=6000, credits_limit=15000):
             raise Died(f'end_of_game: the wizard died (frame {g.frame})')
         seen = seen or ending(g)
         rolling = rolling or (seen and text_address(g) == CREDITS_TEXT)
-        if rolling and CREDITS_LAST in g.bytes(CREDITS_TEXT, 64) and (g.frame - start) % 60 == 0:
-            g.press('A')
-            continue
         g.step(1)
     return None
 

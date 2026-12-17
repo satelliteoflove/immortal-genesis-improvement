@@ -80,8 +80,7 @@ Credits
   the Immortal) now roll, with portraits of the game's characters between the
   pages. The US and European release had no credits at the end. The Japanese
   pages for its own staff are replaced with the rest of the original US team,
-  as the Japanese title screen lists them. When the credits finish, press a
-  button to go on.
+  as the Japanese title screen lists them.
 
 Bug fixes
 

@@ -206,6 +206,7 @@ BRIGHTNESS = 0x15076            # sets palette line 1 to the colors at a0 times 
 WINDOW_PALETTE = 0x152F4        # the play window's colors, for those
 SPRITE_TABLE = 0xDC00           # in video memory
 SPRITE_COUNT = 80
+CREDITS_LAST_FRAMES = 300       # how long the last words stay up: 5 seconds
 CREDITS_SCROLL = 376            # the Japanese release's scroll for every page
 CREDITS_MIDDLE = 126            # where the Japanese lines' middles fall, in pixels from the text's start
 CREDITS_WIDEST = 240             # the Japanese "Thank you" line, the widest, is 227
@@ -1323,19 +1324,13 @@ def credits():
     w(0x5378, CREDITS_LEFT)                         # subq.w  #1,CREDITS_LEFT.w
     l(0x6A00, 'section')                            # bpl.w   section
 
-    # The last words stay up until a fresh press of A, B, C or Start.
-    w(0x1238, PAD)                                  # move.b  PAD.w,d1     buttons down now
-    c.label('unpressed')
+    # The last words stay up for CREDITS_LAST_FRAMES, then wait for A, B, C and Start to be
+    # let go, so a button held through them isn't taken as an answer to "Play again?".
+    w(0x303C, CREDITS_LAST_FRAMES - 1); l(0x6100, 'wait')
+    c.label('held')
     jsr(FRAME_WAIT)
     w(0x1038, PAD, 0x0200, 0x00F0)                  # move.b PAD.w,d0 / andi.b #$F0,d0
-    w(0x4601, 0xC200)                               # not.b d1 / and.b d0,d1: pressed since
-    s(0x6600, 'pressed')
-    w(0x1200)                                       # move.b  d0,d1
-    s(0x6000, 'unpressed')
-    c.label('pressed')                              # and let go, so it isn't taken for
-    jsr(FRAME_WAIT)                                 #   anything that follows
-    w(0x1038, PAD, 0x0200, 0x00F0)
-    s(0x6600, 'pressed')
+    s(0x6600, 'held')
     w(0x4CDF, 0x7FFF, 0x4E75)                       # movem.l (sp)+,d0-d7/a0-a6 / rts
 
     c.label('page')                                 # the scroll's length, then show the text
