@@ -89,6 +89,18 @@ Japanese consoles) and 50 Hz (European consoles). It hasn't been tried on a real
 Mega Drive. The source and notes are at
 https://github.com/satelliteoflove/immortal-genesis-improvement
 
+## Version 1.1 (2026-12)
+
+Added to the hack page's "What it changes" list, after "Message acceleration":
+
+- Extended credits sequence added, inspired by the Japanese release.
+
+The update's description of what changed, for RHDN's update form:
+
+> Extended credits sequence added, inspired by the Japanese release. After the closing story,
+> credits for the original US team now roll, with portraits of the game's characters between
+> the pages, as in Wizard of the Immortal on the Mega Drive.
+
 ## News post
 
 The Immortal is a hard game, and it's meant to be. On the Genesis, though, it also fights you
