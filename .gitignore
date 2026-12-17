@@ -1,5 +1,7 @@
-# The game, and anything made from it, stays out of the repository.
+# The game, and anything made from it, stays out of the repository. rom/ holds the one
+# ROM the tools work on; rom-jp/ the Japanese release, for reference.
 /rom/
+/rom-jp/
 /extracted/
 /disasm/
 /build/
